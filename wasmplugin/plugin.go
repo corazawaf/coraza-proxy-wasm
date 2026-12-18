@@ -451,6 +451,10 @@ func (ctx *httpContext) OnHttpRequestBody(bodySize int, endOfStream bool) types.
 }
 
 func (ctx *httpContext) OnHttpRequestTrailers(numTrailers int) types.Action {
+	if ctx.tx == nil {
+		// No WAF was resolved for this stream in OnHttpRequestHeaders: there is no logger either.
+		return types.ActionContinue
+	}
 	defer logTime("OnHttpRequestTrailers", currentTime())
 	// The end_of_stream parameter from OnHttpRequestBody is never set to true in HTTP2 if trailers are available.
 	// Ref: https://github.com/envoyproxy/envoy/blob/121a541dd3fadef7131963f23e42a41e0c93e102/envoy/http/filter.h#L913
@@ -653,6 +657,10 @@ func (ctx *httpContext) OnHttpResponseBody(bodySize int, endOfStream bool) types
 }
 
 func (ctx *httpContext) OnHttpResponseTrailers(numTrailers int) types.Action {
+	if ctx.tx == nil {
+		// No WAF was resolved for this stream in OnHttpRequestHeaders: there is no logger either.
+		return types.ActionContinue
+	}
 	defer logTime("OnHttpResponseTrailers", currentTime())
 	ctx.logger.Debug().Msg("Enforced response body processing at OnHttpResponseTrailers")
 	return ctx.OnHttpResponseBody(ctx.bodyReadIndex, true)
